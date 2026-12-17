@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Practice · Sql Global{% endblock %}
+{% block content %}
+<h2>Practice</h2>
+<p class="sub">All practice questions will live here, with IDs.</p>
+<div class="grid">
+{% for id, name in [('easy','Easy'),('medium','Medium'),('hard','Hard')] %}
+  <div class="card" id="{{ id }}"><h3>{{ name }}</h3><span class="soon">Questions coming soon</span></div>
+{% endfor %}
+</div>
+{% endblock %}

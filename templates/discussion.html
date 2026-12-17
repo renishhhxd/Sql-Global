@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Discussion · Sql Global{% endblock %}
+{% block content %}
+<h2>Discussion</h2>
+<p class="sub">Talk about questions with other learners.</p>
+<div class="grid">
+{% for id, name in [('latest','Latest discussions'),('ask','Ask a question')] %}
+  <div class="card" id="{{ id }}"><h3>{{ name }}</h3><span class="soon">Coming soon</span></div>
+{% endfor %}
+</div>
+{% endblock %}

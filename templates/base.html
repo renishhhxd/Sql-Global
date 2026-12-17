@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sql Global{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% set p = request.path %}
+<header class="top">
+  <div class="w bar">
+    <a class="logo" href="{{ url_for('home') }}">Sql <b>Global</b></a>
+    <nav class="menu">
+      <div class="item"><a class="{{ 'on' if p == '/' }}" href="{{ url_for('home') }}">Home</a></div>
+      <div class="item has">
+        <a class="{{ 'on' if p == '/practice' }}" href="{{ url_for('practice') }}">Practice</a>
+        <div class="drop">
+          <a href="{{ url_for('practice') }}#easy">Easy</a>
+          <a href="{{ url_for('practice') }}#medium">Medium</a>
+          <a href="{{ url_for('practice') }}#hard">Hard</a>
+        </div>
+      </div>
+      <div class="item has">
+        <a class="{{ 'on' if p == '/discussion' }}" href="{{ url_for('discussion') }}">Discussion</a>
+        <div class="drop">
+          <a href="{{ url_for('discussion') }}#latest">Latest discussions</a>
+          <a href="{{ url_for('discussion') }}#ask">Ask a question</a>
+        </div>
+      </div>
+      <div class="item has">
+        <a class="{{ 'on' if p == '/learn' }}" href="{{ url_for('learn') }}">Learn</a>
+        <div class="drop">
+          <a href="{{ url_for('learn') }}#select">SELECT &amp; WHERE</a>
+          <a href="{{ url_for('learn') }}#joins">JOINs</a>
+          <a href="{{ url_for('learn') }}#group">GROUP BY &amp; HAVING</a>
+          <a href="{{ url_for('learn') }}#subqueries">Subqueries</a>
+          <a href="{{ url_for('learn') }}#window">Window functions</a>
+        </div>
+      </div>
+    </nav>
+    <div></div>
+  </div>
+</header>
+
+<main class="w">
+{% block content %}{% endblock %}
+</main>
+
+<footer>Sql Global · built step by step · 2026</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

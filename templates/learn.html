@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Learn · Sql Global{% endblock %}
+{% block content %}
+<h2>Learn SQL</h2>
+<p class="sub">Every topic you need for the questions, explained in one place.</p>
+<div class="grid">
+{% for id, name in [('select','SELECT & WHERE'),('joins','JOINs'),('group','GROUP BY & HAVING'),('subqueries','Subqueries'),('window','Window functions')] %}
+  <div class="card" id="{{ id }}"><h3>{{ name }}</h3><span class="soon">Lesson coming soon</span></div>
+{% endfor %}
+</div>
+{% endblock %}
