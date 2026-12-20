@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }} · Sql Global{% endblock %}
+{% block body_class %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}">{% endblock %}
+
+{% block content %}
+<a class="pr-back" href="{{ cfg.back_url }}">← {{ cfg.back_label }}</a>
+<h2>{{ cfg.title }}</h2>
+<p class="sub">{{ cfg.subtitle }} <span id="count"></span></p>
+
+{% if not questions %}
+<div class="card pr-empty">
+  <h3>Questions coming soon</h3>
+  <p>We are still building this set. It will appear here in one of the next parts.</p>
+</div>
+{% else %}
+{% if cfg.tabs %}<div class="pr-tabs" id="tabs"></div>{% endif %}
+
+<div class="pr">
+  <aside class="pr-list" id="list"></aside>
+
+  <section class="pr-main">
+    <div class="card">
+      <div class="pr-head"><span class="pr-id" id="qid"></span><span class="pr-lv" id="qlevel"></span></div>
+      <div class="pr-q" id="qtext"></div>
+    </div>
+
+    <div class="card">
+      <div class="pr-tag">Tables</div>
+      <div class="pr-tables" id="tables"></div>
+    </div>
+
+    <div class="card">
+      <textarea id="editor" spellcheck="false" placeholder="Write your SQL query here..."></textarea>
+      <div class="pr-btns">
+        <button class="btn p" id="run">Run</button>
+        <button class="btn" id="check">Check answer</button>
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn" id="sol" hidden>Show solution</button>
+        <button class="btn p" id="next" hidden>Next question</button>
+      </div>
+      <div id="msg"></div>
+      <div class="tw" id="out"></div>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if questions %}
+<script>
+(function () {
+  var Q = {{ questions|tojson }};
+  var TBD = {{ tables_by_db|tojson }};
+  var TABS = {{ cfg.tabs|tojson }};
+  var LEVELS = ["all", "easy", "medium", "hard"];
+  var level = "all", cur = null, tried = {}, drafts = {}, solved = {};
+  try { solved = JSON.parse(localStorage.getItem("sqlglobal_solved") || "{}"); } catch (e) {}
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function save() { try { localStorage.setItem("sqlglobal_solved", JSON.stringify(solved)); } catch (e) {} }
+
+  function grid(cols, rows) {
+    var h = "<table class='pr-table'><tr>" + cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
+    rows.forEach(function (r) {
+      h += "<tr>" + r.map(function (v) { return v === null ? "<td class='nul'>NULL</td>" : "<td>" + esc(v) + "</td>"; }).join("") + "</tr>";
+    });
+    return h + "</table>";
+  }
+
+  function visible() { return Q.filter(function (q) { return level === "all" || q.level === level; }); }
+
+  function renderCount() {
+    var n = Q.filter(function (q) { return solved[q.id]; }).length;
+    $("count").textContent = "Solved: " + n + " of " + Q.length;
+  }
+
+  function renderTabs() {
+    renderCount();
+    if (!TABS) return;
+    $("tabs").innerHTML = LEVELS.map(function (l) {
+      var list = Q.filter(function (q) { return l === "all" || q.level === l; });
+      var done = list.filter(function (q) { return solved[q.id]; }).length;
+      return "<button class='pr-tab " + l + (l === level ? " on" : "") + "' data-l='" + l + "'>" + cap(l) + " <small>" + done + "/" + list.length + "</small></button>";
+    }).join("");
+  }
+
+  function renderList() {
+    $("list").innerHTML = visible().map(function (q) {
+      return "<button class='pr-item" + (cur && cur.id === q.id ? " on" : "") + "' data-id='" + q.id + "'>" +
+        "<span class='pr-badge " + q.level + "'>" + esc(q.id) + "</span>" +
+        "<span class='pr-title'>" + esc(q.title) + "</span>" +
+        (solved[q.id] ? "<span class='pr-ok'>✓</span>" : "") + "</button>";
+    }).join("");
+  }
+
+  function renderTables(db) {
+    $("tables").innerHTML = (TBD[db] || []).map(function (t) {
+      return "<div class='pr-t'><div class='pr-cap'>" + esc(t.name) + "</div><div class='tw'>" + grid(t.columns, t.rows) + "</div></div>";
+    }).join("");
+  }
+
+  function select(id) {
+    if (cur) drafts[cur.id] = $("editor").value;
+    cur = Q.filter(function (q) { return q.id === id; })[0];
+    $("qid").textContent = cur.id;
+    $("qlevel").textContent = cap(cur.level);
+    $("qlevel").className = "pr-lv " + cur.level;
+    $("qtext").textContent = cur.text;
+    $("editor").value = drafts[cur.id] || "";
+    $("msg").innerHTML = ""; $("out").innerHTML = "";
+    $("sol").hidden = !tried[cur.id];
+    $("next").hidden = true;
+    renderTables(cur.db);
+    renderList();
+  }
+
+  function setLevel(l) {
+    level = l;
+    renderTabs();
+    var list = visible();
+    if (list.length) {
+      var first = list.filter(function (q) { return !solved[q.id]; })[0] || list[0];
+      select(first.id);
+    } else { renderList(); }
+  }
+
+  function post(url, body) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+
+  function msg(text, cls) { $("msg").innerHTML = "<div class='pr-msg " + cls + "'>" + esc(text) + "</div>"; }
+
+  function showOut(d) {
+    if (!d.columns.length) { $("out").innerHTML = ""; return; }
+    $("out").innerHTML = grid(d.columns, d.rows) +
+      "<div class='pr-rows'>" + d.rows.length + " row" + (d.rows.length === 1 ? "" : "s") + (d.truncated ? " (showing the first 200)" : "") + "</div>";
+  }
+
+  $("run").onclick = function () {
+    var sql = $("editor").value;
+    if (!sql.trim()) { msg("Write a query first.", "err"); return; }
+    $("msg").innerHTML = ""; $("out").innerHTML = "";
+    post("/api/run", { id: cur.id, sql: sql }).then(function (d) {
+      if (!d.ok) { msg(d.error, "err"); return; }
+      showOut(d);
+    });
+  };
+
+  $("check").onclick = function () {
+    var sql = $("editor").value;
+    if (!sql.trim()) { msg("Write a query first.", "err"); return; }
+    $("msg").innerHTML = ""; $("out").innerHTML = "";
+    post("/api/check", { id: cur.id, sql: sql }).then(function (d) {
+      if (!d.ok) { msg(d.error, "err"); return; }
+      showOut(d);
+      if (d.correct) {
+        msg("Correct! Your result matches the expected result.", "ok");
+        solved[cur.id] = 1; save(); renderTabs(); renderList();
+        $("next").hidden = false;
+      } else {
+        msg("Not correct yet. Your result does not match the expected result.", "no");
+        tried[cur.id] = true; $("sol").hidden = false;
+      }
+    });
+  };
+
+  $("clear").onclick = function () { $("editor").value = ""; $("msg").innerHTML = ""; $("out").innerHTML = ""; $("editor").focus(); };
+
+  $("sol").onclick = function () {
+    fetch("/api/solution/" + cur.id).then(function (r) { return r.json(); }).then(function (d) {
+      $("msg").innerHTML = "<div class='pr-msg sol'><b>Solution</b><pre>" + esc(d.solution) + "</pre></div>";
+    });
+  };
+
+  $("next").onclick = function () {
+    var list = visible(), i = list.map(function (q) { return q.id; }).indexOf(cur.id);
+    if (i + 1 < list.length) select(list[i + 1].id);
+    else { $("next").hidden = true; msg("That was the last question in this set.", "ok"); }
+  };
+
+  $("editor").addEventListener("keydown", function (e) {
+    if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); $("run").click(); }
+  });
+
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (b) select(b.getAttribute("data-id"));
+  });
+
+  function fromHash() {
+    var h = location.hash.slice(1);
+    if (LEVELS.indexOf(h) > -1) { setLevel(h); return true; }
+    return false;
+  }
+
+  if (TABS) {
+    $("tabs").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (b) setLevel(b.getAttribute("data-l"));
+    });
+    window.addEventListener("hashchange", fromHash);
+    if (!fromHash()) setLevel("all");
+  } else {
+    setLevel("all");
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

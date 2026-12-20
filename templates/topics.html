@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Topic wise practice · Sql Global{% endblock %}
+{% block body_class %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}">{% endblock %}
+
+{% block content %}
+<a class="pr-back" href="{{ url_for('practice') }}">← All practice modes</a>
+<h2>Topic wise practice</h2>
+<p class="sub">Pick one topic and solve {{ per }} questions on it. Each topic has its own tables.</p>
+
+<div class="tp-bar"><input id="find" type="search" placeholder="Search a topic, for example LIKE, Date, Subquery"></div>
+
+{% for g in groups %}
+<section class="tp-group">
+  <h3>{{ g.name }}</h3>
+  <div class="tp-grid">
+    {% for slug, name in g.topics %}
+    {% set ids = ready.get(slug, []) %}
+    <a class="tp" href="{{ url_for('practice_topic', slug=slug) }}" data-name="{{ name|lower }}" data-ids='{{ ids|tojson }}'>
+      <b>{{ name }}</b>
+      <small>{{ ids|length }} of {{ per }} questions ready</small>
+      <div class="bar2"><i></i></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var s = {};
+  try { s = JSON.parse(localStorage.getItem("sqlglobal_solved") || "{}"); } catch (e) {}
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var ids = JSON.parse(t.getAttribute("data-ids"));
+    var n = ids.filter(function (i) { return s[i]; }).length;
+    t.querySelector("i").style.width = (n / {{ per }} * 100) + "%";
+  });
+  var f = document.getElementById("find");
+  f.addEventListener("input", function () {
+    var v = f.value.trim().toLowerCase();
+    document.querySelectorAll(".tp").forEach(function (t) {
+      t.hidden = t.getAttribute("data-name").indexOf(v) < 0;
+    });
+    document.querySelectorAll(".tp-group").forEach(function (g) {
+      g.hidden = !g.querySelector(".tp:not([hidden])");
+    });
+  });
+})();
+</script>
+{% endblock %}

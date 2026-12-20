@@ -1,11 +1,98 @@
 {% extends "base.html" %}
 {% block title %}Practice · Sql Global{% endblock %}
+{% block body_class %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='hub.css') }}">{% endblock %}
+
 {% block content %}
-<h2>Practice</h2>
-<p class="sub">All practice questions will live here, with IDs.</p>
-<div class="grid">
-{% for id, name in [('easy','Easy'),('medium','Medium'),('hard','Hard')] %}
-  <div class="card" id="{{ id }}"><h3>{{ name }}</h3><span class="soon">Questions coming soon</span></div>
-{% endfor %}
-</div>
+<canvas id="bg"></canvas>
+
+<header class="hub-hero">
+  <div>
+    <h1>Practice SQL <span class="hl">your way</span></h1>
+    <p>Three ways to practice. Every question runs real SQL on a real database and checks your result.</p>
+    <a class="btn p" href="#modes">Choose a mode</a>
+  </div>
+  <div class="scene">
+    <span class="chip c1">SELECT</span>
+    <span class="chip c2">WHERE</span>
+    <span class="chip c3">GROUP BY</span>
+    <span class="chip c4">JOIN</span>
+    <div class="cube"><div>SELECT</div><div>JOIN</div><div>WHERE</div><div>GROUP BY</div><div>HAVING</div><div>LIMIT</div></div>
+  </div>
+</header>
+
+<section id="modes">
+  <h2>Choose a mode</h2>
+  <p class="sub">You can switch between modes any time. Your solved questions are saved in this browser.</p>
+  <div class="modes">
+
+    <article class="mode" style="--k:var(--easy)" data-ids='{{ normal_ids|tojson }}'>
+      <div class="art"><div class="stack"><div class="slab easy"></div><div class="slab medium"></div><div class="slab hard"></div></div></div>
+      <h3>1 · Normal</h3>
+      <p>Mixed questions grouped by difficulty. Best for exam preparation and revision.</p>
+      <ul class="facts">
+        <li><span>Easy</span><span>40–50 questions</span></li>
+        <li><span>Medium</span><span>25 questions</span></li>
+        <li><span>Hard</span><span>14 questions</span></li>
+        <li><span>Database</span><span>Library</span></li>
+      </ul>
+      <div class="prog">Solved <b data-s>0</b> of the questions added so far</div>
+      <a class="btn p" href="{{ url_for('practice_normal') }}">Start Normal</a>
+    </article>
+
+    <article class="mode" style="--k:var(--acc)" data-ids='{{ topic_ids|tojson }}'>
+      <div class="art"><div class="cube sm"><div>LIKE</div><div>CASE</div><div>IN</div><div>NULL</div><div>DATE</div><div>SUM</div></div></div>
+      <h3>2 · Topic wise</h3>
+      <p>Pick one concept, like LIKE, JOIN or Date functions, and practice it until it feels easy.</p>
+      <ul class="facts">
+        <li><span>Topics</span><span>{{ topic_total }}</span></li>
+        <li><span>Per topic</span><span>15 questions</span></li>
+        <li><span>In total</span><span>{{ topic_questions }} questions</span></li>
+        <li><span>Database</span><span>Own tables per topic</span></li>
+      </ul>
+      <div class="prog">Solved <b data-s>0</b> of the questions added so far</div>
+      <a class="btn p" href="{{ url_for('practice_topics') }}">Choose a topic</a>
+    </article>
+
+    <article class="mode" style="--k:var(--hard)" data-ids='{{ mastery_ids|tojson }}'>
+      <div class="art"><div class="coin">80</div></div>
+      <h3>3 · Mastery</h3>
+      <p>80 questions that bring every concept together. Solve them all and you have used every core SQL idea.</p>
+      <ul class="facts">
+        <li><span>Questions</span><span>80</span></li>
+        <li><span>Levels</span><span>Mixed</span></li>
+        <li><span>Concepts</span><span>All of them</span></li>
+        <li><span>Database</span><span>Only for this mode</span></li>
+      </ul>
+      <div class="prog">Solved <b data-s>0</b> of the questions added so far</div>
+      <a class="btn p" href="{{ url_for('practice_mastery') }}">Start Mastery</a>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>How practice works</h2>
+  <div class="info">
+    <div class="card"><div class="n">1</div><h3>Read the question</h3><p>The tables are shown with every question, so you can see the data.</p></div>
+    <div class="card"><div class="n">2</div><h3>Write and run</h3><p>Press Run to see your result. Press Ctrl + Enter as a shortcut.</p></div>
+    <div class="card"><div class="n">3</div><h3>Check your answer</h3><p>Your result is compared with the correct result. Different column names are fine.</p></div>
+  </div>
+  <p class="sub" style="margin-top:14px">Good to know: queries run on SQLite. A few commands differ from MySQL or SQL Server, for example SQLite uses LIMIT instead of TOP.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='bg.js') }}"></script>
+<script>
+(function () {
+  var s = {};
+  try { s = JSON.parse(localStorage.getItem("sqlglobal_solved") || "{}"); } catch (e) {}
+  document.querySelectorAll(".mode").forEach(function (m) {
+    var ids = JSON.parse(m.getAttribute("data-ids"));
+    var n = ids.filter(function (i) { return s[i]; }).length;
+    m.querySelector("[data-s]").textContent = n + " of " + ids.length;
+  });
+})();
+</script>
 {% endblock %}
