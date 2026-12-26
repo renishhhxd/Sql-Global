@@ -14,14 +14,7 @@
     <a class="logo" href="{{ url_for('home') }}">Sql <b>Global</b></a>
     <nav class="menu">
       <div class="item"><a class="{{ 'on' if p == '/' }}" href="{{ url_for('home') }}">Home</a></div>
-      <div class="item has">
-        <a class="{{ 'on' if p == '/practice' }}" href="{{ url_for('practice') }}">Practice</a>
-        <div class="drop">
-          <a href="{{ url_for('practice') }}#easy">Easy</a>
-          <a href="{{ url_for('practice') }}#medium">Medium</a>
-          <a href="{{ url_for('practice') }}#hard">Hard</a>
-        </div>
-      </div>
+
       <div class="item has">
         <a class="{{ 'on' if p.startswith('/practice') }}" href="{{ url_for('practice') }}">Practice</a>
         <div class="drop">
@@ -32,6 +25,15 @@
           <a href="{{ url_for('practice_mastery') }}">Mastery · 80 questions</a>
         </div>
       </div>
+
+      <div class="item has">
+        <a class="{{ 'on' if p == '/discussion' }}" href="{{ url_for('discussion') }}">Discussion</a>
+        <div class="drop">
+          <a href="{{ url_for('discussion') }}#latest">Latest discussions</a>
+          <a href="{{ url_for('discussion') }}#ask">Ask a question</a>
+        </div>
+      </div>
+
       <div class="item has">
         <a class="{{ 'on' if p == '/learn' }}" href="{{ url_for('learn') }}">Learn</a>
         <div class="drop">

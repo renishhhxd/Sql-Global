@@ -44,6 +44,9 @@ DATABASES = {
     },
 }
 
+from topic_databases import TOPIC_DATABASES
+DATABASES.update(TOPIC_DATABASES)
+
 # Only read operations are allowed, so users cannot change or delete data.
 ALLOWED = {
     sqlite3.SQLITE_SELECT,

@@ -97,7 +97,7 @@ def safe_run(db, sql, limit=200):
 
 
 def normalize(rows):
-    return [tuple(round(v, 6) if isinstance(v, float) else v for v in r) for r in rows]
+    return [tuple(round(float(v), 6) if isinstance(v, (int, float)) else v for v in r) for r in rows]
 
 
 def same_result(user_rows, expected_rows, ordered):

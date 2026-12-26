@@ -57,7 +57,10 @@ NORMAL = [
 # Topic questions go here in Part C. Format of one question:
 # {"id": "LIKE-1", "topic": "like", "level": "easy", "db": "topic_like",
 #  "title": "...", "text": "...", "solution": "SELECT ...;", "ordered": False}
-TOPIC = []
+#  TOPIC = []
+
+from topic_questions import TOPIC_QUESTIONS
+TOPIC = TOPIC_QUESTIONS
 
 # The 80 mastery questions go here in Part D.
 MASTERY = []

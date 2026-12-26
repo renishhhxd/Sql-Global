@@ -27,6 +27,7 @@
 
     <div class="card">
       <div class="pr-tag">Tables</div>
+      <div class="pr-note" id="wsnote" hidden>A dot (·) in a value shows a space at the start or end of that value.</div>
       <div class="pr-tables" id="tables"></div>
     </div>
 
@@ -63,10 +64,20 @@
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function save() { try { localStorage.setItem("sqlglobal_solved", JSON.stringify(solved)); } catch (e) {} }
 
+  var marked = false;
+  function show(v) {
+    var s = esc(v);
+    if (typeof v === "string" && v !== v.trim()) {
+      marked = true;
+      s = s.replace(/^ +| +$/g, function (m) { return m.replace(/ /g, "·"); });
+    }
+    return s;
+  }
+
   function grid(cols, rows) {
     var h = "<table class='pr-table'><tr>" + cols.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr>";
     rows.forEach(function (r) {
-      h += "<tr>" + r.map(function (v) { return v === null ? "<td class='nul'>NULL</td>" : "<td>" + esc(v) + "</td>"; }).join("") + "</tr>";
+      h += "<tr>" + r.map(function (v) { return v === null ? "<td class='nul'>NULL</td>" : "<td>" + show(v) + "</td>"; }).join("") + "</tr>";
     });
     return h + "</table>";
   }
@@ -96,11 +107,13 @@
         (solved[q.id] ? "<span class='pr-ok'>✓</span>" : "") + "</button>";
     }).join("");
   }
-
+  
   function renderTables(db) {
+    marked = false;
     $("tables").innerHTML = (TBD[db] || []).map(function (t) {
       return "<div class='pr-t'><div class='pr-cap'>" + esc(t.name) + "</div><div class='tw'>" + grid(t.columns, t.rows) + "</div></div>";
     }).join("");
+    $("wsnote").hidden = !marked;
   }
 
   function select(id) {

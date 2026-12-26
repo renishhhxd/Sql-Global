@@ -80,3 +80,5 @@
 
 @media(max-width:800px){.hub-hero{grid-template-columns:1fr}.scene{height:240px}.chip{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pr-note{font-size:13px;color:var(--mut);margin:-2px 0 8px}
